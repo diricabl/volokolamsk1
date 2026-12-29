@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // === ЦЕНТР КООРДИНАТ (Волоколамский кремль) ===
-const CENTER_LAT = 56.0345;
-const CENTER_LON = 35.9508;
+const CENTER_LAT = 56.0347;
+const CENTER_LON = 35.9490;
 const METERS_PER_DEG_LAT = 111320;
 const METERS_PER_DEG_LON = Math.cos((CENTER_LAT * Math.PI) / 180) * 111320;
 
@@ -37,7 +37,7 @@ const camera = new THREE.PerspectiveCamera(
   1,
   25000
 );
-camera.position.set(1600, 950, 2100);
+camera.position.set(1400, 820, 1800);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -49,7 +49,6 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
-// #app занимает весь экран: canvas, добавленный в body, оказывался под ним, за краем окна
 (document.getElementById('app') || document.body).appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -77,8 +76,8 @@ sunLight.shadow.camera.top = shadowBounds;
 sunLight.shadow.camera.bottom = -shadowBounds;
 scene.add(sunLight);
 
-// === ЗЕМЛЯ (20000 x 20000) ===
-const groundGeo = new THREE.PlaneGeometry(20000, 20000, 400, 400);
+// === ЗЕМЛЯ (20000 x 20000, лёгкая сетка 120 x 120) ===
+const groundGeo = new THREE.PlaneGeometry(20000, 20000, 120, 120);
 groundGeo.rotateX(-Math.PI / 2);
 const posAttr = groundGeo.attributes.position;
 for (let i = 0; i < posAttr.count; i++) {
@@ -108,42 +107,44 @@ function buildKremlin() {
   });
   const brickMat = new THREE.MeshStandardMaterial({ color: '#b05b46', roughness: 0.85 });
 
-  const nikolsky = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 24), brickMat);
-  nikolsky.position.set(36, baseY + 10, 6);
+  const nikolsky = new THREE.Mesh(new THREE.BoxGeometry(24, 18, 22), brickMat);
+  nikolsky.position.set(28, baseY + 9, 8);
   nikolsky.castShadow = true;
+  nikolsky.receiveShadow = true;
   group.add(nikolsky);
 
-  const nikolskyRoof = new THREE.Mesh(new THREE.ConeGeometry(20, 9, 4), roofGreenMat);
+  const nikolskyRoof = new THREE.Mesh(new THREE.ConeGeometry(18, 8, 4), roofGreenMat);
   nikolskyRoof.rotation.y = Math.PI / 4;
-  nikolskyRoof.position.set(36, baseY + 24.5, 6);
+  nikolskyRoof.position.set(28, baseY + 22, 8);
   nikolskyRoof.castShadow = true;
   group.add(nikolskyRoof);
 
-  const voskresensky = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 26), wallMat);
-  voskresensky.position.set(-14, baseY + 11, -10);
+  const voskresensky = new THREE.Mesh(new THREE.BoxGeometry(24, 20, 24), wallMat);
+  voskresensky.position.set(-14, baseY + 10, -6);
   voskresensky.castShadow = true;
+  voskresensky.receiveShadow = true;
   group.add(voskresensky);
 
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6, 12, 16), wallMat);
-  drum.position.set(-14, baseY + 28, -10);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.5, 11, 16), wallMat);
+  drum.position.set(-14, baseY + 25.5, -6);
   group.add(drum);
 
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(6.2, 16, 16), goldMat);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.8, 16, 16), goldMat);
   dome.scale.set(1, 1.25, 1);
-  dome.position.set(-14, baseY + 36, -10);
+  dome.position.set(-14, baseY + 33, -6);
   group.add(dome);
 
-  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(12, 34, 12), wallMat);
-  bellBase.position.set(8, baseY + 17, -20);
+  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(11, 32, 11), wallMat);
+  bellBase.position.set(8, baseY + 16, -16);
   bellBase.castShadow = true;
   group.add(bellBase);
 
-  const bellTop = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.5, 22, 8), wallMat);
-  bellTop.position.set(8, baseY + 45, -20);
+  const bellTop = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.2, 20, 8), wallMat);
+  bellTop.position.set(8, baseY + 42, -16);
   group.add(bellTop);
 
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(4.2, 24, 8), goldMat);
-  spire.position.set(8, baseY + 68, -20);
+  const spire = new THREE.Mesh(new THREE.ConeGeometry(3.8, 22, 8), goldMat);
+  spire.position.set(8, baseY + 63, -16);
   group.add(spire);
 
   scene.add(group);
@@ -182,16 +183,21 @@ function setStatus(text, isError = false) {
   el.style.color = isError ? '#fca5a5' : '#e5e7eb';
 }
 
-// Контур в метрах: без NaN, дублей и замыкающей точки
+// === ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ГЕОМЕТРИИ ===
 function cleanRing(ring) {
   const pts = [];
   for (const c of ring || []) {
+    if (!c || c.length < 2) continue;
     const { x, z } = project(c[0], c[1]);
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
     const v = new THREE.Vector2(x, -z);
-    if (!pts.length || v.distanceTo(pts[pts.length - 1]) > 0.05) pts.push(v);
+    if (!pts.length || v.distanceTo(pts[pts.length - 1]) > 0.05) {
+      pts.push(v);
+    }
   }
-  if (pts.length > 1 && pts[0].distanceTo(pts[pts.length - 1]) <= 0.05) pts.pop();
+  if (pts.length > 1 && pts[0].distanceTo(pts[pts.length - 1]) <= 0.05) {
+    pts.pop();
+  }
   return pts.length >= 3 ? pts : null;
 }
 
@@ -201,45 +207,100 @@ function polygonsOf(geom) {
   return [];
 }
 
-// Плоский полигон по рельефу: крупные треугольники делим, чтобы они не уходили под землю
-function drape(pts, lift, out) {
-  const add = (a, b, c, depth) => {
-    const ab = a.distanceToSquared(b), bc = b.distanceToSquared(c), ca = c.distanceToSquared(a);
+function getBuildingHeight(props) {
+  const h = parseFloat(props.height);
+  if (Number.isFinite(h) && h > 0) return Math.max(3, Math.min(h, 65));
+
+  const levels = parseFloat(props['building:levels']);
+  if (Number.isFinite(levels) && levels > 0) {
+    return Math.max(3, Math.min(levels * 3.1, 65));
+  }
+
+  const type = String(props.building || '').toLowerCase();
+  if (type === 'apartments') return 15;
+  if (type === 'church' || type === 'cathedral') return 18;
+  if (type === 'school' || type === 'hospital' || type === 'public' || type === 'office') return 10;
+  if (type === 'industrial' || type === 'warehouse' || type === 'commercial' || type === 'retail') return 7.5;
+  if (type === 'garage' || type === 'garages' || type === 'shed' || type === 'greenhouse' || type === 'hut') return 3.2;
+  if (type === 'house' || type === 'detached' || type === 'cabin' || type === 'bungalow' || type === 'residential') return 4.8;
+  return 5.5;
+}
+
+// Безопасное наложение полигона (леса/воды) на рельеф без перегрузки памяти
+function drape(pts, holes, lift, outChunks) {
+  const allPts = holes.length ? pts.concat(...holes) : pts;
+  const tris = THREE.ShapeUtils.triangulateShape(pts, holes);
+  if (!tris || !tris.length) return;
+
+  const verts = [];
+  const maxEdgeSq = 450 * 450;
+
+  const addTri = (a, b, c, depth) => {
+    const ab = a.distanceToSquared(b);
+    const bc = b.distanceToSquared(c);
+    const ca = c.distanceToSquared(a);
     const max = Math.max(ab, bc, ca);
-    if (max > 100 * 100 && depth < 14) {
+
+    if (max > maxEdgeSq && depth < 5) {
       if (max === ab) {
         const m = a.clone().add(b).multiplyScalar(0.5);
-        add(a, m, c, depth + 1); add(m, b, c, depth + 1);
+        addTri(a, m, c, depth + 1);
+        addTri(m, b, c, depth + 1);
       } else if (max === bc) {
         const m = b.clone().add(c).multiplyScalar(0.5);
-        add(a, b, m, depth + 1); add(a, m, c, depth + 1);
+        addTri(a, b, m, depth + 1);
+        addTri(a, m, c, depth + 1);
       } else {
         const m = c.clone().add(a).multiplyScalar(0.5);
-        add(a, b, m, depth + 1); add(m, b, c, depth + 1);
+        addTri(a, b, m, depth + 1);
+        addTri(m, b, c, depth + 1);
       }
       return;
     }
-    // обход против часовой стрелки в (x, -z) = лицевая сторона вверх
+
     const ccw = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
-    for (const p of ccw ? [a, b, c] : [a, c, b]) {
-      out.push(p.x, getTerrainHeight(p.x, -p.y) + lift, -p.y);
+    const ordered = ccw ? [a, b, c] : [a, c, b];
+    for (const p of ordered) {
+      verts.push(p.x, getTerrainHeight(p.x, -p.y) + lift, -p.y);
     }
   };
-  for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(pts, [])) add(pts[i], pts[j], pts[k], 0);
+
+  for (const [i, j, k] of tris) {
+    addTri(allPts[i], allPts[j], allPts[k], 0);
+  }
+
+  if (verts.length) {
+    outChunks.push(new Float32Array(verts));
+  }
 }
 
-function addMesh(verts, params, shadows = false) {
-  if (!verts.length) return;
+function mergeChunks(chunks) {
+  let total = 0;
+  for (const arr of chunks) total += arr.length;
+  if (total === 0) return null;
+
+  const merged = new Float32Array(total);
+  let offset = 0;
+  for (const arr of chunks) {
+    merged.set(arr, offset);
+    offset += arr.length;
+  }
+  return merged;
+}
+
+function addMergedMesh(chunks, materialParams, castShadow = false) {
+  const positions = mergeChunks(chunks);
+  if (!positions) return;
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(params));
-  mesh.castShadow = shadows;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(materialParams));
+  mesh.castShadow = castShadow;
   mesh.receiveShadow = true;
   scene.add(mesh);
 }
 
-// === ОПТИМИЗИРОВАННАЯ ЗАГРУЗКА КАРТЫ ===
+// === ЗАГРУЗКА И ПОСТРОЕНИЕ КАРТЫ ===
 async function loadMap() {
   setStatus('Скачивание карты (11 МБ)...');
   try {
@@ -250,16 +311,16 @@ async function loadMap() {
     setStatus('Сборка 3D-геометрии...');
     await new Promise((r) => setTimeout(r, 20));
 
-    const buildingVerts = [];
-    const waterVerts = [];
-    const forestVerts = [];
+    const buildingChunks = [];
+    const waterChunks = [];
+    const forestChunks = [];
     const riverVerts = [];
-    let skipped = 0;
     const roadVerts = [];
     const motorwayVerts = [];
 
     let buildingsCount = 0;
     let roadsCount = 0;
+    let skipped = 0;
 
     const features = data.features || [];
     for (const f of features) {
@@ -267,25 +328,48 @@ async function loadMap() {
       const geom = f.geometry;
       if (!geom) continue;
 
-      // Здания
+      // Здания (с поддержкой вырезов/дворов)
       if (props.building) {
-        const levels = parseFloat(props['building:levels']) || 0;
-        const rawHeight = parseFloat(props.height) || (levels > 0 ? levels * 3.2 : 6.5);
-        const height = Math.max(4, Math.min(rawHeight, 65));
+        const height = getBuildingHeight(props);
         for (const poly of polygonsOf(geom)) {
           try {
-            const pts = cleanRing(poly[0]);
-            if (!pts) { skipped++; continue; }
-            const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {
+            const outer = cleanRing(poly[0]);
+            if (!outer) {
+              skipped++;
+              continue;
+            }
+
+            // Центр здания для высоты и проверки перекрытия с процедурным Кремлём
+            let cx = 0;
+            let cz = 0;
+            for (const p of outer) {
+              cx += p.x;
+              cz += -p.y;
+            }
+            cx /= outer.length;
+            cz /= outer.length;
+            if (cx * cx + cz * cz < 52 * 52) continue;
+
+            const shape = new THREE.Shape(outer);
+            for (let hIdx = 1; hIdx < poly.length; hIdx++) {
+              const hole = cleanRing(poly[hIdx]);
+              if (hole) shape.holes.push(new THREE.Path(hole));
+            }
+
+            const geo = new THREE.ExtrudeGeometry(shape, {
               depth: height,
               bevelEnabled: false,
             });
             geo.rotateX(-Math.PI / 2);
-            geo.translate(0, getTerrainHeight(pts[0].x, -pts[0].y) - 0.5, 0);
-            for (const v of geo.attributes.position.array) buildingVerts.push(v);
+            geo.translate(0, getTerrainHeight(cx, cz) - 0.8, 0);
+
+            const nonIndexed = geo.index ? geo.toNonIndexed() : geo;
+            buildingChunks.push(new Float32Array(nonIndexed.attributes.position.array));
+
+            if (nonIndexed !== geo) nonIndexed.dispose();
             geo.dispose();
             buildingsCount++;
-          } catch (e) {
+          } catch (_) {
             skipped++;
           }
         }
@@ -305,10 +389,11 @@ async function loadMap() {
         const target = isMain ? motorwayVerts : roadVerts;
 
         for (const coords of lines) {
-          if (coords.length < 2) continue;
+          if (!coords || coords.length < 2) continue;
           let prev = null;
           for (let i = 0; i < coords.length; i++) {
             const p = project(coords[i][0], coords[i][1]);
+            if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
             const y = getTerrainHeight(p.x, p.z) + 0.9;
             if (prev) {
               target.push(prev.x, prev.y, prev.z, p.x, y, p.z);
@@ -321,28 +406,44 @@ async function loadMap() {
       }
 
       // Вода, леса и парки
-      const isWater = props.natural === 'water' || props.water || props.waterway;
-      const isForest =
-        props.natural === 'wood' || props.landuse === 'forest' || props.leisure === 'park';
+      const isWater = Boolean(props.natural === 'water' || props.water || props.waterway);
+      const isForest = Boolean(
+        props.natural === 'wood' || props.landuse === 'forest' || props.leisure === 'park'
+      );
+
       if (isWater || isForest) {
         for (const poly of polygonsOf(geom)) {
-          const pts = cleanRing(poly[0]);
-          if (pts) drape(pts, isWater ? 0.6 : 0.3, isWater ? waterVerts : forestVerts);
-        }
-        // реки, заданные линиями
-        if (props.waterway && geom.type === 'LineString') {
-          const c = geom.coordinates.map(([lon, lat]) => project(lon, lat));
-          for (let i = 1; i < c.length; i++) {
-            for (const p of [c[i - 1], c[i]]) {
-              riverVerts.push(p.x, getTerrainHeight(p.x, p.z) + 0.8, p.z);
+          try {
+            const outer = cleanRing(poly[0]);
+            if (!outer) continue;
+            const holes = [];
+            for (let hIdx = 1; hIdx < poly.length; hIdx++) {
+              const hole = cleanRing(poly[hIdx]);
+              if (hole) holes.push(hole);
             }
+            drape(outer, holes, isWater ? 0.55 : 0.25, isWater ? waterChunks : forestChunks);
+          } catch (_) {
+            skipped++;
+          }
+        }
+
+        if (props.waterway && geom.type === 'LineString') {
+          let prev = null;
+          for (const c of geom.coordinates || []) {
+            const p = project(c[0], c[1]);
+            if (!Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+            const y = getTerrainHeight(p.x, p.z) + 0.75;
+            if (prev) {
+              riverVerts.push(prev.x, prev.y, prev.z, p.x, y, p.z);
+            }
+            prev = { x: p.x, y, z: p.z };
           }
         }
       }
     }
 
-    addMesh(forestVerts, { color: '#3f5232', roughness: 0.98 });
-    addMesh(waterVerts, { color: '#345e7d', roughness: 0.25, metalness: 0.4 });
+    addMergedMesh(forestChunks, { color: '#3f5232', roughness: 0.98 });
+    addMergedMesh(waterChunks, { color: '#345e7d', roughness: 0.25, metalness: 0.4 });
 
     if (riverVerts.length) {
       const geo = new THREE.BufferGeometry();
@@ -362,8 +463,11 @@ async function loadMap() {
       scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#f4c078' })));
     }
 
-    addMesh(buildingVerts, { color: '#d8be9e', roughness: 0.85, metalness: 0.05 }, true);
-    if (skipped) console.warn(`Пропущено битых контуров: ${skipped}`);
+    addMergedMesh(buildingChunks, { color: '#d8be9e', roughness: 0.85, metalness: 0.05 }, true);
+
+    if (skipped) {
+      console.warn(`Пропущено битых контуров: ${skipped}`);
+    }
 
     setStatus(`Загружено: ${buildingsCount} зданий · ${roadsCount} дорог`);
   } catch (err) {
@@ -438,17 +542,17 @@ let orbitAngle = 0;
 
 document.querySelectorAll('button').forEach((btn) => {
   const label = btn.textContent.trim().toLowerCase();
-  if (label.includes('день') || btn.id.includes('day')) {
+  if (label.includes('день') || btn.id.includes('day') || btn.dataset.mode === 'day') {
     btn.addEventListener('click', () => {
       applyMode('day');
       orbitingKremlin = false;
     });
-  } else if (label.includes('закат') || btn.id.includes('sunset')) {
+  } else if (label.includes('закат') || btn.id.includes('sunset') || btn.dataset.mode === 'sunset') {
     btn.addEventListener('click', () => {
       applyMode('sunset');
       orbitingKremlin = false;
     });
-  } else if (label.includes('ночь') || btn.id.includes('night')) {
+  } else if (label.includes('ночь') || btn.id.includes('night') || btn.dataset.mode === 'night') {
     btn.addEventListener('click', () => {
       applyMode('night');
       orbitingKremlin = false;
