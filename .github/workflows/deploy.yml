@@ -1,107 +1,39 @@
-name
-:
-Deploy static content to Pages
+name: Deploy static content to Pages
 
-Copy path
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
 
-on
-:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-Copy path
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
-push
-:
-
-Copy path
-
-branches
-:
-1 пункт
-
-Copy path
-workflow_dispatch
-:
-null
-
-Copy path
-
-permissions
-:
-
-Copy path
-contents
-:
-read
-
-Copy path
-pages
-:
-write
-
-Copy path
-id-token
-:
-write
-
-Copy path
-
-concurrency
-:
-
-Copy path
-group
-:
-pages
-
-Copy path
-cancel-in-progress
-:
-false
-
-Copy path
-
-jobs
-:
-
-Copy path
-
-build
-:
-
-Copy path
-runs-on
-:
-ubuntu-latest
-
-Copy path
-
-steps
-:
-6 пунктов
-
-Copy path
-
-deploy
-:
-
-Copy path
-
-environment
-:
-2 keys
-
-Copy path
-needs
-:
-build
-
-Copy path
-runs-on
-:
-ubuntu-latest
-
-Copy path
-
-steps
-:
-1 пункт
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./dist
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
