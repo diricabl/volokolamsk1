@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Волоколамск 3D</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body, #app { width: 100%; height: 100%; overflow: hidden; background: #141821; font-family: system-ui, sans-serif; }
+      .hud {
+        position: fixed; top: 14px; left: 14px; z-index: 10;
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        background: rgba(15, 20, 30, 0.72); backdrop-filter: blur(8px);
+        padding: 8px 12px; border-radius: 12px; color: #f1f5f9;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .hud button {
+        background: rgba(255, 255, 255, 0.12); color: #fff; border: 0;
+        padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px;
+      }
+      .hud button:hover { background: rgba(255, 255, 255, 0.24); }
+      .hud button.active { background: #e8a84b; color: #111; font-weight: 600; }
+      #status {
+        position: fixed; bottom: 14px; left: 14px; z-index: 10;
+        color: #cbd5e1; font-size: 12px; background: rgba(15,20,30,0.6);
+        padding: 5px 10px; border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div class="hud">
+      <strong>Волоколамск 3D</strong>
+      <button data-mode="day">День</button>
+      <button data-mode="sunset" class="active">Закат</button>
+      <button data-mode="night">Ночь</button>
+      <button id="orbitBtn">Облёт кремля</button>
+    </div>
+    <div id="status">Загрузка карты...</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
