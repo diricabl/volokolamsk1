@@ -131,7 +131,7 @@ const waterMat = new THREE.MeshStandardMaterial({ color: '#2b5f87', roughness: 0
 
 async function loadMap() {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}volokolamsk.geojson`);
+    const res = await fetch('https://raw.githubusercontent.com/diricabl/volokolamsk1/main/public/volokolamsk.geojson');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
