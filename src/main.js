@@ -40,7 +40,10 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.set(1600, 950, 2100);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance',
+});
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
@@ -74,100 +77,9 @@ sunLight.shadow.camera.top = shadowBounds;
 sunLight.shadow.camera.bottom = -shadowBounds;
 scene.add(sunLight);
 
-// === ЗЕМЛЯ ===
+// === ЗЕМЛЯ (20000 x 20000) ===
 const groundGeo = new THREE.PlaneGeometry(20000, 20000, 120, 120);
 groundGeo.rotateX(-Math.PI / 2);
 const posAttr = groundGeo.attributes.position;
 for (let i = 0; i < posAttr.count; i++) {
-  posAttr.setY(i, getTerrainHeight(posAttr.getX(i), posAttr.getZ(i)));
-}
-groundGeo.computeVertexNormals();
-
-const groundMat = new THREE.MeshStandardMaterial({
-  color: '#5a6342',
-  roughness: 0.96,
-  metalness: 0.02,
-});
-const groundMesh = new THREE.Mesh(groundGeo, groundMat);
-groundMesh.receiveShadow = true;
-scene.add(groundMesh);
-
-// === ПРОЦЕДУРНЫЙ ВОЛОКОЛАМСКИЙ КРЕМЛЬ ===
-function buildKremlin() {
-  const group = new THREE.Group();
-  const baseY = getTerrainHeight(0, 0);
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#efe7d8', roughness: 0.8 });
-  const roofGreenMat = new THREE.MeshStandardMaterial({ color: '#3f6a4f', roughness: 0.65 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: '#d8a641', roughness: 0.3, metalness: 0.8 });
-  const brickMat = new THREE.MeshStandardMaterial({ color: '#b05b46', roughness: 0.85 });
-
-  const nikolsky = new THREE.Mesh(new THREE.BoxGeometry(26, 20, 24), brickMat);
-  nikolsky.position.set(36, baseY + 10, 6);
-  nikolsky.castShadow = true;
-  group.add(nikolsky);
-
-  const nikolskyRoof = new THREE.Mesh(new THREE.ConeGeometry(20, 9, 4), roofGreenMat);
-  nikolskyRoof.rotation.y = Math.PI / 4;
-  nikolskyRoof.position.set(36, baseY + 24.5, 6);
-  nikolskyRoof.castShadow = true;
-  group.add(nikolskyRoof);
-
-  const voskresensky = new THREE.Mesh(new THREE.BoxGeometry(28, 22, 26), wallMat);
-  voskresensky.position.set(-14, baseY + 11, -10);
-  voskresensky.castShadow = true;
-  group.add(voskresensky);
-
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 6, 12, 16), wallMat);
-  drum.position.set(-14, baseY + 28, -10);
-  group.add(drum);
-
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(6.2, 16, 16), goldMat);
-  dome.scale.set(1, 1.25, 1);
-  dome.position.set(-14, baseY + 36, -10);
-  group.add(dome);
-
-  const bellBase = new THREE.Mesh(new THREE.BoxGeometry(12, 34, 12), wallMat);
-  bellBase.position.set(8, baseY + 17, -20);
-  bellBase.castShadow = true;
-  group.add(bellBase);
-
-  const bellTop = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 5.5, 22, 8), wallMat);
-  bellTop.position.set(8, baseY + 45, -20);
-  group.add(bellTop);
-
-  const spire = new THREE.Mesh(new THREE.ConeGeometry(4.2, 24, 8), goldMat);
-  spire.position.set(8, baseY + 68, -20);
-  group.add(spire);
-
-  scene.add(group);
-}
-buildKremlin();
-
-// === СТАТУС-БАР ===
-function setStatus(text, isError = false) {
-  let el =
-    document.getElementById('status') ||
-    document.querySelector('.status') ||
-    document.querySelector('#info');
-
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'status';
-    Object.assign(el.style, {
-      position: 'fixed',
-      left: '14px',
-      bottom: '14px',
-      padding: '7px 12px',
-      borderRadius: '8px',
-      background: 'rgba(18, 22, 30, 0.78)',
-      color: '#e5e7eb',
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      fontSize: '12px',
-      zIndex: '100',
-      backdropFilter: 'blur(6px)',
-      pointerEvents: 'none',
-    });
-    document.body.appendChild(el);
-  }
-  el.textContent = text;
-  el.style.color = isError ? '#fca5a5' : '#e5e7eb
+  posAttr.setY(
