@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 // === ЦЕНТР КООРДИНАТ (Волоколамский кремль) ===
-const CENTER_LAT = 56.0347;
-const CENTER_LON = 35.9490;
+const CENTER_LAT = 56.0378;
+const CENTER_LON = 35.9577;
 const METERS_PER_DEG_LAT = 111320;
 const METERS_PER_DEG_LON = Math.cos((CENTER_LAT * Math.PI) / 180) * 111320;
 
